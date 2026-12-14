@@ -7,7 +7,7 @@
 
 MainWindow::MainWindow(QWidget *parent) :
     SARibbonMainWindow(parent,
-                       SARibbonMainWindowStyleFlag::UseRibbonMenuBar | SARibbonMainWindowStyleFlag::UseNativeFrame)
+                       SARibbonMainWindowStyleFlag::UseRibbonMenuBar | SARibbonMainWindowStyleFlag::UseRibbonFrame)
 {
   setupActions();
   setupRibbon();
