@@ -2,13 +2,15 @@
 
 #include <QtWidgets>
 
-#include "DWRibbon.h"
 #include "WAirplanes.h"
 #include "WInstructors.h"
 
 MainWindow::MainWindow(QWidget *parent) :
-    QMainWindow(parent)
+    SARibbonMainWindow(parent,
+                       SARibbonMainWindowStyleFlag::UseRibbonMenuBar | SARibbonMainWindowStyleFlag::UseNativeFrame)
 {
+  setupActions();
+  setupRibbon();
   setupUi();
   setupHandlers();
 }
@@ -17,11 +19,59 @@ MainWindow::~MainWindow(void)
 {
 }
 
+void MainWindow::setupActions(void)
+{
+  m_actLog = new QAction(QIcon(":/icons/log.svg"), tr("Log"), this);
+  m_actLog->setStatusTip(tr("Open flight log"));
+  m_actLog->setEnabled(false);
+
+  m_actPilot = new QAction(QIcon(":/icons/pilot.svg"), tr("Pilot"), this);
+  m_actPilot->setStatusTip(tr("Edit pilot details"));
+  m_actPilot->setEnabled(false);
+
+  m_actInstructors = new QAction(QIcon(":/icons/instructors.svg"), tr("Instructors"), this);
+  m_actInstructors->setStatusTip(tr("Manage instructors"));
+
+  m_actAirplanes = new QAction(QIcon(":/icons/airplanes.svg"), tr("Airplanes"), this);
+  m_actAirplanes->setStatusTip(tr("Manage airplanes"));
+
+  m_actQuit = new QAction(QIcon::fromTheme(QIcon::ThemeIcon::ApplicationExit), tr("Quit"), this);
+  m_actQuit->setShortcut(QKeySequence::Quit);
+  m_actQuit->setStatusTip(tr("Quit application"));
+  // Make the shortcut work even though the action only lives in a popup menu
+  addAction(m_actQuit);
+}
+
+void MainWindow::setupRibbon(void)
+{
+  SARibbonBar *ribbon = ribbonBar();
+
+  QAbstractButton *btnApp = ribbon->applicationButton();
+  btnApp->setText(tr("File"));
+  if (QToolButton *btnAppTool = qobject_cast<QToolButton *>(btnApp))
+  {
+    QMenu *mnuFile = new QMenu(btnAppTool);
+    mnuFile->addAction(m_actQuit);
+    btnAppTool->setMenu(mnuFile);
+    btnAppTool->setPopupMode(QToolButton::InstantPopup);
+  }
+
+  SARibbonCategory *catHome = ribbon->addCategoryPage(tr("Home"));
+
+  SARibbonPanel *pnlLog = catHome->addPanel(tr("Log"));
+  pnlLog->addLargeAction(m_actLog);
+
+  SARibbonPanel *pnlData = catHome->addPanel(tr("Data"));
+  pnlData->addLargeAction(m_actPilot);
+  pnlData->addLargeAction(m_actInstructors);
+  pnlData->addLargeAction(m_actAirplanes);
+
+  ribbon->addCategoryPage(tr("Reports"));
+  ribbon->addCategoryPage(tr("Settings"));
+}
+
 void MainWindow::setupUi(void)
 {
-  m_dwRibbon = new DWRibbon(this);
-  addDockWidget(Qt::TopDockWidgetArea, m_dwRibbon);
-
   m_twCentralWidget = new QTabWidget(this);
   m_twCentralWidget->setTabsClosable(true);
   setCentralWidget(m_twCentralWidget);
@@ -56,9 +106,9 @@ void MainWindow::setupHandlers(void)
             }
           });
 
-  connect(m_dwRibbon, &DWRibbon::quitClicked, qApp, &QCoreApplication::quit);
+  connect(m_actQuit, &QAction::triggered, qApp, &QCoreApplication::quit);
 
-  connect(m_dwRibbon, &DWRibbon::airplanesClicked, qApp, [&]() { showTab<WAirplanes>("airplanes", tr("Airplanes")); });
-  connect(m_dwRibbon, &DWRibbon::instructorsClicked, qApp,
+  connect(m_actAirplanes, &QAction::triggered, this, [&]() { showTab<WAirplanes>("airplanes", tr("Airplanes")); });
+  connect(m_actInstructors, &QAction::triggered, this,
           [&]() { showTab<WInstructors>("instructors", tr("Instructors")); });
 }

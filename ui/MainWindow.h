@@ -1,17 +1,18 @@
 #ifndef _MAIN_WINDOW_H_
 #define _MAIN_WINDOW_H_
 
-#include <QMainWindow>
 #include <QMap>
 #include <QString>
 
+#include <SARibbon.h>
+
 #include "WBase.h"
 
-class DWRibbon;
+class QAction;
 class QTabWidget;
 class QLabel;
 
-class MainWindow : public QMainWindow
+class MainWindow : public SARibbonMainWindow
 {
   Q_OBJECT
 
@@ -26,6 +27,8 @@ private:
     WBase *widget;
   };
 
+  void setupActions(void);
+  void setupRibbon(void);
   void setupUi(void);
   void setupHandlers(void);
 
@@ -63,7 +66,12 @@ private:
             });
   }
 
-  DWRibbon *m_dwRibbon;
+  QAction *m_actLog;
+  QAction *m_actPilot;
+  QAction *m_actInstructors;
+  QAction *m_actAirplanes;
+  QAction *m_actQuit;
+
   QTabWidget *m_twCentralWidget;
   QLabel *m_lblStatus;
 
