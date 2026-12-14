@@ -57,3 +57,10 @@ build/
 .cache/
 
 .tmux-sessionizer
+
+# direnv
+.direnv/
+
+# nix
+result
+result-*
