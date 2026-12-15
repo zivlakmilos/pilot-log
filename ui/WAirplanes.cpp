@@ -12,6 +12,7 @@ WAirplanes::WAirplanes(QWidget *parent) :
     m_ui(new Ui::WAirplanes)
 {
   m_ui->setupUi(this);
+  setupToolBar();
   setupModels();
   setupHandlers();
   clearForm();
@@ -27,15 +28,11 @@ WAirplanes::~WAirplanes(void)
 
 void WAirplanes::setupHandlers(void)
 {
-  connect(m_ui->btnSave, &QPushButton::clicked, this, &WAirplanes::save);
-  connect(m_ui->btnAdd, &QPushButton::clicked, this, &WAirplanes::add);
-  connect(m_ui->btnDelete, &QPushButton::clicked, this, &WAirplanes::remove);
+  connect(actionNew(), &QAction::triggered, this, &WAirplanes::add);
+  connect(actionSave(), &QAction::triggered, this, &WAirplanes::save);
+  connect(actionDelete(), &QAction::triggered, this, &WAirplanes::remove);
 
-  // Only active while focus is inside this view, so other tabs don't compete for the keys
-  QShortcut *scSave = new QShortcut(QKeySequence::Save, this);
-  scSave->setContext(Qt::WidgetWithChildrenShortcut);
-  connect(scSave, &QShortcut::activated, this, &WAirplanes::save);
-
+  // Only active while focus is inside this view, so other tabs don't compete for the key
   QShortcut *scRevert = new QShortcut(QKeySequence(Qt::Key_Escape), this);
   scRevert->setContext(Qt::WidgetWithChildrenShortcut);
   connect(scRevert, &QShortcut::activated, this, &WAirplanes::revert);
@@ -145,7 +142,6 @@ bool WAirplanes::validate(void)
 
 void WAirplanes::save(void)
 {
-  // Ctrl+S works even when the Save button is disabled
   if (!isDirty() || !validate())
   {
     return;
@@ -292,7 +288,7 @@ void WAirplanes::showRecord(int row)
   m_ui->txtModel->setText(record.value("model").toString());
   m_ui->txtRegistration->setText(record.value("registration").toString());
   m_ui->cbClass->setCurrentIndex(m_ui->cbClass->findText(record.value("airplaneClass").toString()));
-  m_ui->btnDelete->setEnabled(true);
+  actionDelete()->setEnabled(true);
   m_ui->lblFormTitle->setText(tr("Edit Airplane"));
 }
 
@@ -300,7 +296,7 @@ void WAirplanes::clearForm(void)
 {
   m_sSelectedId = "";
 
-  m_ui->btnDelete->setEnabled(false);
+  actionDelete()->setEnabled(false);
   m_ui->txtModel->setText("");
   m_ui->txtRegistration->setText("");
   m_ui->cbClass->setCurrentIndex(0);
@@ -317,8 +313,6 @@ void WAirplanes::setDirty(bool bDirty)
   {
     m_proxy->setDirtyRow(-1);
   }
-
-  m_ui->btnSave->setEnabled(bDirty);
 
   WBase::setDirty(bDirty);
 }

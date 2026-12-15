@@ -3,6 +3,9 @@
 
 #include <QWidget>
 
+class QAction;
+class QToolBar;
+
 class WBase : public QWidget
 {
   Q_OBJECT;
@@ -17,8 +20,21 @@ public:
 protected:
   virtual void setDirty(bool bDirty);
 
+  // Puts the record toolbar at the top of the view; call after setupUi()
+  void setupToolBar(void);
+
+  QToolBar *toolBar(void) const;
+  QAction *actionNew(void) const;
+  QAction *actionSave(void) const;
+  QAction *actionDelete(void) const;
+
 private:
   bool m_bDirty;
+
+  QToolBar *m_tbRecord;
+  QAction *m_actNew;
+  QAction *m_actSave;
+  QAction *m_actDelete;
 
 signals:
   void dirtyChanged(bool bDirty);
