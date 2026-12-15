@@ -137,10 +137,22 @@ void WInstructors::save(void)
 
   m_sSelectedId = sId;
 
-  QModelIndex index = m_ui->tblInstructors->currentIndex();
   m_model->select();
   setDirty(false);
-  m_ui->tblInstructors->setCurrentIndex(index);
+
+  // Find the saved record by id, so a newly added one gets selected too
+  while (m_model->canFetchMore())
+  {
+    m_model->fetchMore();
+  }
+  for (int row = 0; row < m_model->rowCount(); row++)
+  {
+    if (m_model->record(row).value("id").toString() == sId)
+    {
+      m_ui->tblInstructors->selectRow(row);
+      break;
+    }
+  }
 }
 
 void WInstructors::add(void)
