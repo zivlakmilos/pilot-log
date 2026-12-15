@@ -37,4 +37,5 @@ qt_add_resources(pilotlog "icons"
     resources/icons/new.svg
     resources/icons/save.svg
     resources/icons/delete.svg
+    resources/icons/edit.svg
 )

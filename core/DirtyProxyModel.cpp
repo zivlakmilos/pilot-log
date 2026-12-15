@@ -28,7 +28,7 @@ QVariant DirtyProxyModel::data(const QModelIndex &proxyIndex, int role) const
   {
     if (proxyIndex.row() == m_nDrtyRow && role == Qt::DecorationRole)
     {
-      return QIcon::fromTheme("document-edit");
+      return QIcon(":/icons/edit.svg");
     }
 
     return QVariant();
@@ -51,6 +51,22 @@ QVariant DirtyProxyModel::headerData(int section, Qt::Orientation orientation, i
   }
 
   return sourceModel()->headerData(section, orientation, role);
+}
+
+Qt::ItemFlags DirtyProxyModel::flags(const QModelIndex &index) const
+{
+  if (!index.isValid())
+  {
+    return Qt::NoItemFlags;
+  }
+
+  // The indicator column has no source column, so without this it would be drawn disabled (greyed out)
+  if (index.column() == 0)
+  {
+    return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+  }
+
+  return QIdentityProxyModel::flags(index);
 }
 
 QModelIndex DirtyProxyModel::mapToSource(const QModelIndex &proxyIndex) const
