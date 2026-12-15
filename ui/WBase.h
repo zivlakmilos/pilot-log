@@ -4,6 +4,7 @@
 #include <QWidget>
 
 class QAction;
+class QLineEdit;
 class QToolBar;
 
 class WBase : public QWidget
@@ -35,10 +36,13 @@ private:
   QAction *m_actNew;
   QAction *m_actSave;
   QAction *m_actDelete;
+  QAction *m_actFind;
+  QLineEdit *m_txtSearch;
 
 signals:
   void dirtyChanged(bool bDirty);
   void statusMessage(const QString &sMessage);
+  void searchChanged(const QString &sText);
 };
 
 #endif // _WBASE_H_

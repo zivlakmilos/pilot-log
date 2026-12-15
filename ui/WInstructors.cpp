@@ -6,6 +6,7 @@
 
 #include "Database.h"
 #include "DirtyProxyModel.h"
+#include "SearchProxyModel.h"
 
 WInstructors::WInstructors(QWidget *parent) :
     WBase(parent),
@@ -31,6 +32,7 @@ void WInstructors::setupHandlers(void)
   connect(actionNew(), &QAction::triggered, this, &WInstructors::add);
   connect(actionSave(), &QAction::triggered, this, &WInstructors::save);
   connect(actionDelete(), &QAction::triggered, this, &WInstructors::remove);
+  connect(this, &WBase::searchChanged, this, &WInstructors::search);
 
   // Only active while focus is inside this view, so other tabs don't compete for the key
   QShortcut *scRevert = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -65,7 +67,7 @@ void WInstructors::setupHandlers(void)
           return;
         }
 
-        showRecord(current.row());
+        showRecord(m_search->mapToSource(current).row());
       },
       Qt::QueuedConnection);
 }
@@ -85,10 +87,17 @@ void WInstructors::setupModels(void)
   m_proxy = new DirtyProxyModel(this);
   m_proxy->setSourceModel(m_model);
 
-  m_ui->tblInstructors->setModel(m_proxy);
+  // Sorting and searching sit above the dirty indicator, so the indicator stays on model rows
+  m_search = new SearchProxyModel(this);
+  m_search->setSourceModel(m_proxy);
+  m_search->setIgnoredColumns({0, m_model->record().indexOf("id") + 1});
+
+  m_ui->tblInstructors->setModel(m_search);
   m_ui->tblInstructors->setColumnWidth(0, 25);
   m_ui->tblInstructors->setColumnWidth(m_model->record().indexOf("licenceNumber") + 1, 200);
   m_ui->tblInstructors->setColumnHidden(m_model->record().indexOf("id") + 1, true);
+  m_ui->tblInstructors->setSortingEnabled(true);
+  m_ui->tblInstructors->sortByColumn(m_model->record().indexOf("surname") + 1, Qt::AscendingOrder);
 }
 
 bool WInstructors::validate(void)
@@ -183,17 +192,10 @@ void WInstructors::save(void)
   setDirty(false);
 
   // Find the saved record by id, so a newly added one gets selected too
-  while (m_model->canFetchMore())
+  int row = toViewRow(findModelRow(sId));
+  if (row >= 0)
   {
-    m_model->fetchMore();
-  }
-  for (int row = 0; row < m_model->rowCount(); row++)
-  {
-    if (m_model->record(row).value("id").toString() == sId)
-    {
-      m_ui->tblInstructors->selectRow(row);
-      break;
-    }
+    m_ui->tblInstructors->selectRow(row);
   }
 
   emit statusMessage(tr("Instructor %1 saved").arg(sFullName));
@@ -260,10 +262,68 @@ void WInstructors::revert(void)
   }
   else
   {
-    showRecord(m_ui->tblInstructors->currentIndex().row());
+    showRecord(findModelRow(m_sSelectedId));
   }
 
   setDirty(false);
+}
+
+void WInstructors::search(const QString &sText)
+{
+  QItemSelectionModel *selection = m_ui->tblInstructors->selectionModel();
+
+  {
+    // Searching must never change the record shown in the form, so keep the selection signals quiet
+    QSignalBlocker blocker(selection);
+    m_search->setSearchText(sText);
+
+    int row = toViewRow(findModelRow(m_sSelectedId));
+    if (row >= 0)
+    {
+      selection->setCurrentIndex(m_search->index(row, 0),
+                                 QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    }
+    else
+    {
+      selection->clear();
+    }
+  }
+
+  m_ui->tblInstructors->viewport()->update();
+}
+
+int WInstructors::findModelRow(const QString &sId)
+{
+  if (sId.isEmpty())
+  {
+    return -1;
+  }
+
+  while (m_model->canFetchMore())
+  {
+    m_model->fetchMore();
+  }
+
+  for (int row = 0; row < m_model->rowCount(); row++)
+  {
+    if (m_model->record(row).value("id").toString() == sId)
+    {
+      return row;
+    }
+  }
+
+  return -1;
+}
+
+int WInstructors::toViewRow(int modelRow) const
+{
+  if (modelRow < 0)
+  {
+    return -1;
+  }
+
+  // The dirty proxy has the same rows as the model; -1 when the row is filtered out
+  return m_search->mapFromSource(m_proxy->index(modelRow, 0)).row();
 }
 
 void WInstructors::showRecord(int row)
@@ -294,7 +354,7 @@ void WInstructors::setDirty(bool bDirty)
 {
   if (bDirty)
   {
-    m_proxy->setDirtyRow(m_ui->tblInstructors->currentIndex().row());
+    m_proxy->setDirtyRow(findModelRow(m_sSelectedId));
   }
   else
   {

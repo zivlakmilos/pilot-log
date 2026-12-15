@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QBoxLayout>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QToolBar>
 
@@ -40,6 +41,27 @@ WBase::WBase(QWidget *parent) :
   m_tbRecord->addAction(m_actSave);
   m_tbRecord->addSeparator();
   m_tbRecord->addAction(m_actDelete);
+
+  // Search box on the right side of the toolbar
+  QWidget *spacer = new QWidget(m_tbRecord);
+  spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+  m_tbRecord->addWidget(spacer);
+
+  m_txtSearch = new QLineEdit(m_tbRecord);
+  m_txtSearch->setPlaceholderText(tr("Search... (%1)").arg(QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText)));
+  m_txtSearch->setClearButtonEnabled(true);
+  m_txtSearch->setMaximumWidth(250);
+  m_tbRecord->addWidget(m_txtSearch);
+  connect(m_txtSearch, &QLineEdit::textChanged, this, &WBase::searchChanged);
+
+  // Not on the toolbar, just a shortcut to jump into the search box
+  m_actFind = createAction(QString(), tr("Find"), QKeySequence::Find, this);
+  connect(m_actFind, &QAction::triggered, this,
+          [&]()
+          {
+            m_txtSearch->setFocus();
+            m_txtSearch->selectAll();
+          });
 }
 
 WBase::~WBase(void)

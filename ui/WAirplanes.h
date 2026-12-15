@@ -6,6 +6,7 @@
 class QSqlTableModel;
 
 class DirtyProxyModel;
+class SearchProxyModel;
 
 namespace Ui
 {
@@ -26,6 +27,9 @@ private:
   void add(void);
   void remove(void);
   void revert(void);
+  void search(const QString &sText);
+  int findModelRow(const QString &sId);
+  int toViewRow(int modelRow) const;
   void showRecord(int row);
   void clearForm(void);
   void setDirty(bool bDirty) override;
@@ -33,6 +37,7 @@ private:
   Ui::WAirplanes *m_ui;
   QSqlTableModel *m_model;
   DirtyProxyModel *m_proxy;
+  SearchProxyModel *m_search;
 
   QString m_sSelectedId;
 };
