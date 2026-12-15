@@ -107,13 +107,16 @@ void MainWindow::setupHandlers(void)
   connect(m_twCentralWidget, &QTabWidget::tabCloseRequested,
           [&](int index)
           {
-            WBase *frm = qobject_cast<WBase *>(m_twCentralWidget->widget(index));
+            QWidget *widget = m_twCentralWidget->widget(index);
+            WBase *frm = qobject_cast<WBase *>(widget);
             if (frm && !frm->confirmDiscard())
             {
               return;
             }
 
             m_twCentralWidget->removeTab(index);
+            // removeTab() only hides the page, it doesn't delete it
+            widget->deleteLater();
 
             for (auto it = m_tabs.begin(); it != m_tabs.end(); it++)
             {
