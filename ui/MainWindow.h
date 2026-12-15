@@ -34,6 +34,8 @@ private:
   void setupRibbon(void);
   void setupUi(void);
   void setupHandlers(void);
+  void readSettings(void);
+  void writeSettings(void);
 
   template <typename T>
   void showTab(QString sKey, QString sTitle)

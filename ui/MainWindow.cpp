@@ -13,6 +13,7 @@ MainWindow::MainWindow(QWidget *parent) :
   setupRibbon();
   setupUi();
   setupHandlers();
+  readSettings();
 }
 
 MainWindow::~MainWindow(void)
@@ -37,7 +38,33 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
   }
 
+  writeSettings();
   SARibbonMainWindow::closeEvent(event);
+}
+
+void MainWindow::readSettings(void)
+{
+  // Explicit names so the file is ~/.config/pilot-log/pilot-log.conf; setting an organization
+  // name on the application instead would also move the data directory
+  QSettings settings(QCoreApplication::applicationName(), QCoreApplication::applicationName());
+
+  QByteArray geometry = settings.value("mainWindow/geometry").toByteArray();
+  if (geometry.isEmpty() || !restoreGeometry(geometry))
+  {
+    // First start: a comfortable size that still fits small screens, centered
+    QRect available = screen()->availableGeometry();
+    resize(QSize(1280, 800).boundedTo(available.size() * 0.9));
+    move(available.center() - rect().center());
+  }
+
+  ribbonBar()->setMinimumMode(settings.value("mainWindow/ribbonMinimized", false).toBool());
+}
+
+void MainWindow::writeSettings(void)
+{
+  QSettings settings(QCoreApplication::applicationName(), QCoreApplication::applicationName());
+  settings.setValue("mainWindow/geometry", saveGeometry());
+  settings.setValue("mainWindow/ribbonMinimized", ribbonBar()->isMinimumMode());
 }
 
 void MainWindow::setupActions(void)
