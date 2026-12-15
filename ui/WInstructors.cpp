@@ -39,12 +39,9 @@ void WInstructors::setupHandlers(void)
       m_ui->tblInstructors->selectionModel(), &QItemSelectionModel::currentChanged, this,
       [&](const QModelIndex &current, const QModelIndex &previous)
       {
-        if (m_bEdited && current != previous)
+        if (isDirty() && current != previous)
         {
-          if (QMessageBox::question(
-                  this, tr("Changes not saved"),
-                  tr("Changes not saved and they will be discarded, are you sure you wan't to continue?")) !=
-              QMessageBox::Yes)
+          if (!confirmDiscard())
           {
             QSignalBlocker blocker(m_ui->tblInstructors->selectionModel());
             m_ui->tblInstructors->selectionModel()->setCurrentIndex(previous, QItemSelectionModel::NoUpdate);
@@ -148,9 +145,13 @@ void WInstructors::save(void)
 
 void WInstructors::add(void)
 {
+  if (!confirmDiscard())
+  {
+    return;
+  }
+
   m_model->select();
 
-  m_bEdited = false;
   m_sSelectedId = "";
 
   m_ui->btnDelete->setEnabled(false);
@@ -190,6 +191,8 @@ void WInstructors::remove(void)
     return;
   }
 
+  // The record is gone, so there is nothing left to discard
+  setDirty(false);
   add();
 }
 
@@ -204,6 +207,5 @@ void WInstructors::setDirty(bool bDirty)
     m_proxy->setDirtyRow(-1);
   }
 
-  m_bEdited = bDirty;
-  emit dirtyChanged(bDirty);
+  WBase::setDirty(bDirty);
 }

@@ -11,6 +11,15 @@ public:
   WBase(QWidget *parent = nullptr);
   virtual ~WBase(void);
 
+  bool isDirty(void) const;
+  bool confirmDiscard(void);
+
+protected:
+  virtual void setDirty(bool bDirty);
+
+private:
+  bool m_bDirty;
+
 signals:
   void dirtyChanged(bool bDirty);
 };

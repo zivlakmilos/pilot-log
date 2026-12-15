@@ -19,6 +19,27 @@ MainWindow::~MainWindow(void)
 {
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+  for (const Tab &tab : m_tabs)
+  {
+    if (!tab.widget->isDirty())
+    {
+      continue;
+    }
+
+    // Show the tab so the user knows which changes the question is about
+    m_twCentralWidget->setCurrentIndex(tab.index);
+    if (!tab.widget->confirmDiscard())
+    {
+      event->ignore();
+      return;
+    }
+  }
+
+  SARibbonMainWindow::closeEvent(event);
+}
+
 void MainWindow::setupActions(void)
 {
   m_actLog = new QAction(QIcon(":/icons/log.svg"), tr("Log"), this);
@@ -86,6 +107,12 @@ void MainWindow::setupHandlers(void)
   connect(m_twCentralWidget, &QTabWidget::tabCloseRequested,
           [&](int index)
           {
+            WBase *frm = qobject_cast<WBase *>(m_twCentralWidget->widget(index));
+            if (frm && !frm->confirmDiscard())
+            {
+              return;
+            }
+
             m_twCentralWidget->removeTab(index);
 
             for (auto it = m_tabs.begin(); it != m_tabs.end(); it++)
@@ -106,7 +133,8 @@ void MainWindow::setupHandlers(void)
             }
           });
 
-  connect(m_actQuit, &QAction::triggered, qApp, &QCoreApplication::quit);
+  // Go through close() so closeEvent() can ask about unsaved changes
+  connect(m_actQuit, &QAction::triggered, this, &QWidget::close);
 
   connect(m_actAirplanes, &QAction::triggered, this, [&]() { showTab<WAirplanes>("airplanes", tr("Airplanes")); });
   connect(m_actInstructors, &QAction::triggered, this,

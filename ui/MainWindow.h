@@ -9,6 +9,7 @@
 #include "WBase.h"
 
 class QAction;
+class QCloseEvent;
 class QTabWidget;
 class QLabel;
 
@@ -19,6 +20,9 @@ class MainWindow : public SARibbonMainWindow
 public:
   MainWindow(QWidget *parent = nullptr);
   virtual ~MainWindow(void);
+
+protected:
+  void closeEvent(QCloseEvent *event) override;
 
 private:
   struct Tab

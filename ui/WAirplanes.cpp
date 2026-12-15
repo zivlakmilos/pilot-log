@@ -38,12 +38,9 @@ void WAirplanes::setupHandlers(void)
       m_ui->tblAirplanes->selectionModel(), &QItemSelectionModel::currentChanged, this,
       [&](const QModelIndex &current, const QModelIndex &previous)
       {
-        if (m_bEdited && current != previous)
+        if (isDirty() && current != previous)
         {
-          if (QMessageBox::question(
-                  this, tr("Changes not saved"),
-                  tr("Changes not saved and they will be discarded, are you sure you wan't to continue?")) !=
-              QMessageBox::Yes)
+          if (!confirmDiscard())
           {
             QSignalBlocker blocker(m_ui->tblAirplanes->selectionModel());
             m_ui->tblAirplanes->selectionModel()->setCurrentIndex(previous, QItemSelectionModel::NoUpdate);
@@ -140,9 +137,13 @@ void WAirplanes::save(void)
 
 void WAirplanes::add(void)
 {
+  if (!confirmDiscard())
+  {
+    return;
+  }
+
   m_model->select();
 
-  m_bEdited = false;
   m_sSelectedId = "";
 
   m_ui->btnDelete->setEnabled(false);
@@ -180,6 +181,8 @@ void WAirplanes::remove(void)
     return;
   }
 
+  // The record is gone, so there is nothing left to discard
+  setDirty(false);
   add();
 }
 
@@ -194,6 +197,5 @@ void WAirplanes::setDirty(bool bDirty)
     m_proxy->setDirtyRow(-1);
   }
 
-  m_bEdited = bDirty;
-  emit dirtyChanged(bDirty);
+  WBase::setDirty(bDirty);
 }
