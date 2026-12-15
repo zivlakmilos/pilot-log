@@ -24,6 +24,9 @@ private:
   void save(void);
   void add(void);
   void remove(void);
+  void revert(void);
+  void showRecord(int row);
+  void clearForm(void);
   void setDirty(bool bDirty) override;
 
   Ui::WAirplanes *m_ui;

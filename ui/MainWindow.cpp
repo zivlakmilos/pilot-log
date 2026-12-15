@@ -97,9 +97,13 @@ void MainWindow::setupUi(void)
   m_twCentralWidget->setTabsClosable(true);
   setCentralWidget(m_twCentralWidget);
 
-  m_lblStatus = new QLabel(this);
-  m_lblStatus->setText(tr("Status:"));
-  statusBar()->addWidget(m_lblStatus);
+  // Create the status bar up front so the layout doesn't jump on the first message
+  statusBar();
+}
+
+void MainWindow::showStatusMessage(const QString &sMessage)
+{
+  statusBar()->showMessage(sMessage, 5000);
 }
 
 void MainWindow::setupHandlers(void)

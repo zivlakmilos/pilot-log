@@ -22,6 +22,7 @@ private:
 
 signals:
   void dirtyChanged(bool bDirty);
+  void statusMessage(const QString &sMessage);
 };
 
 #endif // _WBASE_H_

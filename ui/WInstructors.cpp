@@ -14,6 +14,7 @@ WInstructors::WInstructors(QWidget *parent) :
   m_ui->setupUi(this);
   setupModels();
   setupHandlers();
+  clearForm();
 }
 
 WInstructors::~WInstructors(void)
@@ -29,6 +30,15 @@ void WInstructors::setupHandlers(void)
   connect(m_ui->btnSave, &QPushButton::clicked, this, &WInstructors::save);
   connect(m_ui->btnAdd, &QPushButton::clicked, this, &WInstructors::add);
   connect(m_ui->btnDelete, &QPushButton::clicked, this, &WInstructors::remove);
+
+  // Only active while focus is inside this view, so other tabs don't compete for the keys
+  QShortcut *scSave = new QShortcut(QKeySequence::Save, this);
+  scSave->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(scSave, &QShortcut::activated, this, &WInstructors::save);
+
+  QShortcut *scRevert = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+  scRevert->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(scRevert, &QShortcut::activated, this, &WInstructors::revert);
 
   connect(m_ui->txtName, &QLineEdit::textEdited, [&]() { setDirty(true); });
   connect(m_ui->txtSurname, &QLineEdit::textEdited, [&]() { setDirty(true); });
@@ -52,13 +62,13 @@ void WInstructors::setupHandlers(void)
           setDirty(false);
         }
 
-        QSqlRecord record = m_model->record(current.row());
-        m_sSelectedId = record.value("id").toString();
-        m_ui->txtName->setText(record.value("name").toString());
-        m_ui->txtSurname->setText(record.value("surname").toString());
-        m_ui->cbLicenceType->setCurrentIndex(m_ui->cbLicenceType->findText(record.value("licenceType").toString()));
-        m_ui->txtLicenceNumber->setText(record.value("licenceNumber").toString());
-        m_ui->btnDelete->setEnabled(true);
+        // Refreshing the table resets the current row; keep whatever the form shows
+        if (!current.isValid())
+        {
+          return;
+        }
+
+        showRecord(current.row());
       },
       Qt::QueuedConnection);
 }
@@ -86,8 +96,15 @@ void WInstructors::setupModels(void)
 
 void WInstructors::save(void)
 {
+  // Ctrl+S works even when the Save button is disabled
+  if (!isDirty())
+  {
+    return;
+  }
+
   bool bIsNew = m_sSelectedId == "";
   QString sId = m_sSelectedId;
+  QString sFullName = m_ui->txtName->text() + " " + m_ui->txtSurname->text();
 
   QSqlQuery query(getDatabase());
   QString sql;
@@ -129,9 +146,9 @@ void WInstructors::save(void)
 
   if (!query.exec())
   {
-    QString sFullName = m_ui->txtName->text() + " " + m_ui->txtSurname->text();
     qDebug() << "Error while saving instructor: " << query.lastError();
-    QMessageBox::warning(this, tr("Error"), tr("Error while saving instructor %1!").arg(sFullName));
+    QMessageBox::warning(this, tr("Error"),
+                         tr("Error while saving instructor %1!\n\n%2").arg(sFullName, query.lastError().text()));
     return;
   }
 
@@ -153,6 +170,8 @@ void WInstructors::save(void)
       break;
     }
   }
+
+  emit statusMessage(tr("Instructor %1 saved").arg(sFullName));
 }
 
 void WInstructors::add(void)
@@ -163,15 +182,7 @@ void WInstructors::add(void)
   }
 
   m_model->select();
-
-  m_sSelectedId = "";
-
-  m_ui->btnDelete->setEnabled(false);
-  m_ui->txtName->setText("");
-  m_ui->txtSurname->setText("");
-  m_ui->cbLicenceType->setCurrentIndex(0);
-  m_ui->txtLicenceNumber->setText("");
-
+  clearForm();
   setDirty(false);
 }
 
@@ -199,13 +210,59 @@ void WInstructors::remove(void)
   if (!query.exec())
   {
     qDebug() << "Error while removing instructor: " << query.lastError();
-    QMessageBox::warning(this, tr("Error"), tr("Error while removing instructor %1!").arg(sFullName));
+    QMessageBox::warning(this, tr("Error"),
+                         tr("Error while removing instructor %1!\n\n%2").arg(sFullName, query.lastError().text()));
     return;
   }
 
   // The record is gone, so there is nothing left to discard
   setDirty(false);
   add();
+
+  emit statusMessage(tr("Instructor %1 deleted").arg(sFullName));
+}
+
+void WInstructors::revert(void)
+{
+  if (!isDirty() || !confirmDiscard())
+  {
+    return;
+  }
+
+  if (m_sSelectedId == "")
+  {
+    clearForm();
+  }
+  else
+  {
+    showRecord(m_ui->tblInstructors->currentIndex().row());
+  }
+
+  setDirty(false);
+}
+
+void WInstructors::showRecord(int row)
+{
+  QSqlRecord record = m_model->record(row);
+  m_sSelectedId = record.value("id").toString();
+  m_ui->txtName->setText(record.value("name").toString());
+  m_ui->txtSurname->setText(record.value("surname").toString());
+  m_ui->cbLicenceType->setCurrentIndex(m_ui->cbLicenceType->findText(record.value("licenceType").toString()));
+  m_ui->txtLicenceNumber->setText(record.value("licenceNumber").toString());
+  m_ui->btnDelete->setEnabled(true);
+  m_ui->lblFormTitle->setText(tr("Edit Instructor"));
+}
+
+void WInstructors::clearForm(void)
+{
+  m_sSelectedId = "";
+
+  m_ui->btnDelete->setEnabled(false);
+  m_ui->txtName->setText("");
+  m_ui->txtSurname->setText("");
+  m_ui->cbLicenceType->setCurrentIndex(0);
+  m_ui->txtLicenceNumber->setText("");
+  m_ui->lblFormTitle->setText(tr("New Instructor"));
 }
 
 void WInstructors::setDirty(bool bDirty)
@@ -218,6 +275,8 @@ void WInstructors::setDirty(bool bDirty)
   {
     m_proxy->setDirtyRow(-1);
   }
+
+  m_ui->btnSave->setEnabled(bDirty);
 
   WBase::setDirty(bDirty);
 }

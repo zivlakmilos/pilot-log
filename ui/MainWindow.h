@@ -11,7 +11,6 @@
 class QAction;
 class QCloseEvent;
 class QTabWidget;
-class QLabel;
 
 class MainWindow : public SARibbonMainWindow
 {
@@ -68,7 +67,11 @@ private:
                 m_twCentralWidget->setTabText(idx, sTitle);
               }
             });
+
+    connect(frm, &WBase::statusMessage, this, &MainWindow::showStatusMessage);
   }
+
+  void showStatusMessage(const QString &sMessage);
 
   QAction *m_actLog;
   QAction *m_actPilot;
@@ -77,7 +80,6 @@ private:
   QAction *m_actQuit;
 
   QTabWidget *m_twCentralWidget;
-  QLabel *m_lblStatus;
 
   QMap<QString, Tab> m_tabs;
 };

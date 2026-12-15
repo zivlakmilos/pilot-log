@@ -14,6 +14,7 @@ WAirplanes::WAirplanes(QWidget *parent) :
   m_ui->setupUi(this);
   setupModels();
   setupHandlers();
+  clearForm();
 }
 
 WAirplanes::~WAirplanes(void)
@@ -29,6 +30,15 @@ void WAirplanes::setupHandlers(void)
   connect(m_ui->btnSave, &QPushButton::clicked, this, &WAirplanes::save);
   connect(m_ui->btnAdd, &QPushButton::clicked, this, &WAirplanes::add);
   connect(m_ui->btnDelete, &QPushButton::clicked, this, &WAirplanes::remove);
+
+  // Only active while focus is inside this view, so other tabs don't compete for the keys
+  QShortcut *scSave = new QShortcut(QKeySequence::Save, this);
+  scSave->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(scSave, &QShortcut::activated, this, &WAirplanes::save);
+
+  QShortcut *scRevert = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+  scRevert->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(scRevert, &QShortcut::activated, this, &WAirplanes::revert);
 
   connect(m_ui->txtModel, &QLineEdit::textEdited, [&]() { setDirty(true); });
   connect(m_ui->txtRegistration, &QLineEdit::textEdited, [&]() { setDirty(true); });
@@ -51,12 +61,13 @@ void WAirplanes::setupHandlers(void)
           setDirty(false);
         }
 
-        QSqlRecord record = m_model->record(current.row());
-        m_sSelectedId = record.value("id").toString();
-        m_ui->txtModel->setText(record.value("model").toString());
-        m_ui->txtRegistration->setText(record.value("registration").toString());
-        m_ui->cbClass->setCurrentIndex(m_ui->cbClass->findText(record.value("airplaneClass").toString()));
-        m_ui->btnDelete->setEnabled(true);
+        // Refreshing the table resets the current row; keep whatever the form shows
+        if (!current.isValid())
+        {
+          return;
+        }
+
+        showRecord(current.row());
       },
       Qt::QueuedConnection);
 }
@@ -82,8 +93,15 @@ void WAirplanes::setupModels(void)
 
 void WAirplanes::save(void)
 {
+  // Ctrl+S works even when the Save button is disabled
+  if (!isDirty())
+  {
+    return;
+  }
+
   bool bIsNew = m_sSelectedId == "";
   QString sId = m_sSelectedId;
+  QString sReg = m_ui->txtRegistration->text();
 
   QSqlQuery query(getDatabase());
   QString sql;
@@ -116,14 +134,14 @@ void WAirplanes::save(void)
   query.prepare(sql);
   query.bindValue(":id", sId);
   query.bindValue(":model", m_ui->txtModel->text());
-  query.bindValue(":registration", m_ui->txtRegistration->text());
+  query.bindValue(":registration", sReg);
   query.bindValue(":airplaneClass", m_ui->cbClass->currentText());
 
   if (!query.exec())
   {
-    QString sReg = m_ui->txtRegistration->text();
     qDebug() << "Error while saving airplane: " << query.lastError();
-    QMessageBox::warning(this, tr("Error"), tr("Error while saving airplane %1!").arg(sReg));
+    QMessageBox::warning(this, tr("Error"),
+                         tr("Error while saving airplane %1!\n\n%2").arg(sReg, query.lastError().text()));
     return;
   }
 
@@ -145,6 +163,8 @@ void WAirplanes::save(void)
       break;
     }
   }
+
+  emit statusMessage(tr("Airplane %1 saved").arg(sReg));
 }
 
 void WAirplanes::add(void)
@@ -155,14 +175,7 @@ void WAirplanes::add(void)
   }
 
   m_model->select();
-
-  m_sSelectedId = "";
-
-  m_ui->btnDelete->setEnabled(false);
-  m_ui->txtModel->setText("");
-  m_ui->txtRegistration->setText("");
-  m_ui->cbClass->setCurrentIndex(0);
-
+  clearForm();
   setDirty(false);
 }
 
@@ -189,13 +202,57 @@ void WAirplanes::remove(void)
   if (!query.exec())
   {
     qDebug() << "Error while removing airplane: " << query.lastError();
-    QMessageBox::warning(this, tr("Error"), tr("Error while removing airplane %1!").arg(sReg));
+    QMessageBox::warning(this, tr("Error"),
+                         tr("Error while removing airplane %1!\n\n%2").arg(sReg, query.lastError().text()));
     return;
   }
 
   // The record is gone, so there is nothing left to discard
   setDirty(false);
   add();
+
+  emit statusMessage(tr("Airplane %1 deleted").arg(sReg));
+}
+
+void WAirplanes::revert(void)
+{
+  if (!isDirty() || !confirmDiscard())
+  {
+    return;
+  }
+
+  if (m_sSelectedId == "")
+  {
+    clearForm();
+  }
+  else
+  {
+    showRecord(m_ui->tblAirplanes->currentIndex().row());
+  }
+
+  setDirty(false);
+}
+
+void WAirplanes::showRecord(int row)
+{
+  QSqlRecord record = m_model->record(row);
+  m_sSelectedId = record.value("id").toString();
+  m_ui->txtModel->setText(record.value("model").toString());
+  m_ui->txtRegistration->setText(record.value("registration").toString());
+  m_ui->cbClass->setCurrentIndex(m_ui->cbClass->findText(record.value("airplaneClass").toString()));
+  m_ui->btnDelete->setEnabled(true);
+  m_ui->lblFormTitle->setText(tr("Edit Airplane"));
+}
+
+void WAirplanes::clearForm(void)
+{
+  m_sSelectedId = "";
+
+  m_ui->btnDelete->setEnabled(false);
+  m_ui->txtModel->setText("");
+  m_ui->txtRegistration->setText("");
+  m_ui->cbClass->setCurrentIndex(0);
+  m_ui->lblFormTitle->setText(tr("New Airplane"));
 }
 
 void WAirplanes::setDirty(bool bDirty)
@@ -208,6 +265,8 @@ void WAirplanes::setDirty(bool bDirty)
   {
     m_proxy->setDirtyRow(-1);
   }
+
+  m_ui->btnSave->setEnabled(bDirty);
 
   WBase::setDirty(bDirty);
 }
