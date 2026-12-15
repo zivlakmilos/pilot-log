@@ -175,8 +175,8 @@ void WAirplanes::remove(void)
 
   QString sReg = m_ui->txtRegistration->text();
 
-  if (QMessageBox::critical(this, tr("Delete Airplane"), tr("Are you sure you wan't to delete airplane %1?").arg(sReg),
-                            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+  if (QMessageBox::warning(this, tr("Delete Airplane"), tr("Are you sure you want to delete airplane %1?").arg(sReg),
+                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
   {
     return;
   }

@@ -31,6 +31,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="btnDelete">
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
        <property name="text">
         <string>Delete Instructor</string>
        </property>

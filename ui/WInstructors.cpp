@@ -184,9 +184,9 @@ void WInstructors::remove(void)
 
   QString sFullName = m_ui->txtName->text() + " " + m_ui->txtSurname->text();
 
-  if (QMessageBox::critical(this, tr("Delete Instructor"),
-                            tr("Are you sure you wan't to delete instructor %1?").arg(sFullName),
-                            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+  if (QMessageBox::warning(this, tr("Delete Instructor"),
+                           tr("Are you sure you want to delete instructor %1?").arg(sFullName),
+                           QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
   {
     return;
   }
