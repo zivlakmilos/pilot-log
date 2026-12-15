@@ -94,17 +94,46 @@ void WInstructors::setupModels(void)
   m_ui->tblInstructors->setColumnHidden(m_model->record().indexOf("id") + 1, true);
 }
 
+bool WInstructors::validate(void)
+{
+  QStringList lstErrors;
+  QWidget *wFocus = nullptr;
+
+  if (m_ui->txtName->text().trimmed().isEmpty())
+  {
+    lstErrors << tr("Name is required.");
+    wFocus = m_ui->txtName;
+  }
+
+  if (m_ui->txtSurname->text().trimmed().isEmpty())
+  {
+    lstErrors << tr("Surname is required.");
+    wFocus = wFocus ? wFocus : m_ui->txtSurname;
+  }
+
+  if (lstErrors.isEmpty())
+  {
+    return true;
+  }
+
+  QMessageBox::warning(this, tr("Cannot Save Instructor"), lstErrors.join("\n"));
+  wFocus->setFocus();
+  return false;
+}
+
 void WInstructors::save(void)
 {
   // Ctrl+S works even when the Save button is disabled
-  if (!isDirty())
+  if (!isDirty() || !validate())
   {
     return;
   }
 
   bool bIsNew = m_sSelectedId == "";
   QString sId = m_sSelectedId;
-  QString sFullName = m_ui->txtName->text() + " " + m_ui->txtSurname->text();
+  QString sName = m_ui->txtName->text().trimmed();
+  QString sSurname = m_ui->txtSurname->text().trimmed();
+  QString sFullName = sName + " " + sSurname;
 
   QSqlQuery query(getDatabase());
   QString sql;
@@ -139,10 +168,10 @@ void WInstructors::save(void)
 
   query.prepare(sql);
   query.bindValue(":id", sId);
-  query.bindValue(":name", m_ui->txtName->text());
-  query.bindValue(":surname", m_ui->txtSurname->text());
+  query.bindValue(":name", sName);
+  query.bindValue(":surname", sSurname);
   query.bindValue(":licenceType", m_ui->cbLicenceType->currentText());
-  query.bindValue(":licenceNumber", m_ui->txtLicenceNumber->text());
+  query.bindValue(":licenceNumber", m_ui->txtLicenceNumber->text().trimmed());
 
   if (!query.exec())
   {

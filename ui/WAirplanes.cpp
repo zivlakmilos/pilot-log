@@ -41,7 +41,17 @@ void WAirplanes::setupHandlers(void)
   connect(scRevert, &QShortcut::activated, this, &WAirplanes::revert);
 
   connect(m_ui->txtModel, &QLineEdit::textEdited, [&]() { setDirty(true); });
-  connect(m_ui->txtRegistration, &QLineEdit::textEdited, [&]() { setDirty(true); });
+  // Registrations are letters, digits and dashes, always upper case (9A-DMZ, D-EFGH, N12345)
+  m_ui->txtRegistration->setValidator(
+      new QRegularExpressionValidator(QRegularExpression("[A-Za-z0-9-]*"), m_ui->txtRegistration));
+  connect(m_ui->txtRegistration, &QLineEdit::textEdited,
+          [&](const QString &sText)
+          {
+            int nCursor = m_ui->txtRegistration->cursorPosition();
+            m_ui->txtRegistration->setText(sText.toUpper());
+            m_ui->txtRegistration->setCursorPosition(nCursor);
+            setDirty(true);
+          });
   connect(m_ui->cbClass, &QComboBox::activated, [&]() { setDirty(true); });
 
   connect(
@@ -91,17 +101,59 @@ void WAirplanes::setupModels(void)
   m_ui->tblAirplanes->setColumnHidden(m_model->record().indexOf("id") + 1, true);
 }
 
+bool WAirplanes::validate(void)
+{
+  QString sModel = m_ui->txtModel->text().trimmed();
+  QString sReg = m_ui->txtRegistration->text().trimmed();
+
+  QStringList lstErrors;
+  QWidget *wFocus = nullptr;
+
+  if (sModel.isEmpty())
+  {
+    lstErrors << tr("Model is required.");
+    wFocus = m_ui->txtModel;
+  }
+
+  if (sReg.isEmpty())
+  {
+    lstErrors << tr("Registration is required.");
+    wFocus = wFocus ? wFocus : m_ui->txtRegistration;
+  }
+  else
+  {
+    QSqlQuery query(getDatabase());
+    query.prepare("SELECT COUNT(*) FROM airplanes WHERE registration = :registration COLLATE NOCASE AND id <> :id");
+    query.bindValue(":registration", sReg);
+    query.bindValue(":id", m_sSelectedId);
+    if (query.exec() && query.next() && query.value(0).toInt() > 0)
+    {
+      lstErrors << tr("Airplane %1 already exists.").arg(sReg);
+      wFocus = wFocus ? wFocus : m_ui->txtRegistration;
+    }
+  }
+
+  if (lstErrors.isEmpty())
+  {
+    return true;
+  }
+
+  QMessageBox::warning(this, tr("Cannot Save Airplane"), lstErrors.join("\n"));
+  wFocus->setFocus();
+  return false;
+}
+
 void WAirplanes::save(void)
 {
   // Ctrl+S works even when the Save button is disabled
-  if (!isDirty())
+  if (!isDirty() || !validate())
   {
     return;
   }
 
   bool bIsNew = m_sSelectedId == "";
   QString sId = m_sSelectedId;
-  QString sReg = m_ui->txtRegistration->text();
+  QString sReg = m_ui->txtRegistration->text().trimmed();
 
   QSqlQuery query(getDatabase());
   QString sql;
@@ -133,7 +185,7 @@ void WAirplanes::save(void)
 
   query.prepare(sql);
   query.bindValue(":id", sId);
-  query.bindValue(":model", m_ui->txtModel->text());
+  query.bindValue(":model", m_ui->txtModel->text().trimmed());
   query.bindValue(":registration", sReg);
   query.bindValue(":airplaneClass", m_ui->cbClass->currentText());
 

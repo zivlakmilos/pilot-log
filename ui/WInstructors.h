@@ -21,6 +21,7 @@ public:
 private:
   void setupHandlers(void);
   void setupModels(void);
+  bool validate(void);
   void save(void);
   void add(void);
   void remove(void);
