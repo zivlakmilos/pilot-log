@@ -5,7 +5,7 @@
 #include <QUuid>
 #include <QtSql>
 
-void setupDatabase(void);
+void setupDatabase(const QString &sPath = QString());
 QSqlDatabase getDatabase(void);
 
 inline QString generateId(void)

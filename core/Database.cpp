@@ -1,21 +1,35 @@
 #include "Database.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QMessageBox>
 #include <QSqlDatabase>
 #include <QSqlQuery>
+#include <QStandardPaths>
 
 void runMigrations(void);
 void showFatalError(const QString &error);
 
-void setupDatabase(void)
+void setupDatabase(const QString &sPath)
 {
   QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE");
 
+  QString sDatabasePath = sPath;
+  if (sDatabasePath.isEmpty())
+  {
 #if PRODUCTION
+    QString sDataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    // Doesn't exist yet on a fresh install
+    QDir().mkpath(sDataDir);
+    sDatabasePath = sDataDir + "/database.db";
 #else  // PRODUCTION
-  db.setDatabaseName("database.db");
+    // Next to the executable, so it is the same file no matter where the app is started from
+    sDatabasePath = QCoreApplication::applicationDirPath() + "/database.db";
 #endif // PRODUCTION
+  }
+
+  qInfo() << "Using database" << sDatabasePath;
+  db.setDatabaseName(sDatabasePath);
 
   if (!db.open())
   {
@@ -43,8 +57,8 @@ void runMigrations(void)
         "  id TEXT PRIMARY KEY,"
         "  name TEXT,"
         "  surname TEXT,"
-        "  licence TEXT,"
-        "  licenceNnumber TEXT"
+        "  licenceType TEXT,"
+        "  licenceNumber TEXT"
         ")";
 
   if (!query.exec(sql))
@@ -77,6 +91,7 @@ void runMigrations(void)
     showFatalError("Creating table 'airplanes' failed");
   }
 
+  // Durations (*Time columns except departure/arrival) are stored as minutes, so totals are a plain SUM()
   sql = "CREATE TABLE IF NOT EXISTS logs ("
         "  id TEXT PRIMARY KEY,"
         "  date TEXT,"
@@ -85,22 +100,22 @@ void runMigrations(void)
         "  arrivalAirport TEXT,"
         "  arrivalTime TEXT,"
         "  airplaneId TEXT,"
-        "  sepTime TEXT,"
-        "  mepTime TEXT,"
-        "  multiPilotTime TEXT,"
-        "  totalFlightTime TEXT,"
-        "  name TEXT,"
-        "  langingsDay INTEGER,"
-        "  langingsNight INTEGER,"
-        "  nightTime TEXT,"
-        "  ifrTime TEXT,"
-        "  picTime TEXT,"
-        "  copliotTime TEXT,"
-        "  dualTime TEXT,"
-        "  instructorTime TEXT,"
+        "  sepTime INTEGER,"
+        "  mepTime INTEGER,"
+        "  multiPilotTime INTEGER,"
+        "  totalFlightTime INTEGER,"
+        "  picName TEXT,"
+        "  landingsDay INTEGER,"
+        "  landingsNight INTEGER,"
+        "  nightTime INTEGER,"
+        "  ifrTime INTEGER,"
+        "  picTime INTEGER,"
+        "  copilotTime INTEGER,"
+        "  dualTime INTEGER,"
+        "  instructorTime INTEGER,"
         "  simulatorDate TEXT,"
         "  simulatorType TEXT,"
-        "  simulatorSessionTime TEXT,"
+        "  simulatorSessionTime INTEGER,"
         "  remarks TEXT"
         ")";
 
